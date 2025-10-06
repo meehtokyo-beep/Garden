@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>🌱 AI Garden — เกมใหม่ไม่เหมือนใคร</title>
+<style>
+  :root{
+    --bg1:#fff7fc;
+    --bg2:#e8fbff;
+    --accent:#ff6fb5;
+    --muted:#444;
+    --card:#ffffffcc;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:Inter, "Segoe UI", Roboto, Arial, sans-serif;
+    background:linear-gradient(180deg,var(--bg1),var(--bg2));
+    color:var(--muted);
+    padding:20px;
+  }
+  .app{
+    width:950px;
+    max-width:96vw;
+    background:var(--card);
+    border-radius:18px;
+    padding:18px;
+    box-shadow:0 12px 30px rgba(0,0,0,0.08);
+    display:flex;
+    gap:16px;
+  }
+  .left{
+    width:60%;
+    padding:12px;
+  }
+  .right{
+    width:40%;
+    padding:12px;
+  }
+  h1{margin:4px 0 8px;color:var(--accent);font-size:1.4rem}
+  .subtitle{font-size:0.95rem;color:#666;margin-bottom:12px}
+  .garden{
+    display:grid;
+    grid-template-columns: repeat(3,1fr);
+    gap:12px;
+    background:linear-gradient(180deg,#fff,#fff6);
+    padding:14px;
+    border-radius:12px;
+  }
+  .plot{
+    background:linear-gradient(180deg,#f7f3ff,#ffffff);
+    border-radius:10px;
+    height:140px;
+    position:relative;
+    overflow:hidden;
+    box-shadow:inset 0 -6px 12px rgba(0,0,0,0.03);
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    cursor:pointer;
+    transition:transform 0.18s;
+  }
+  .plot:hover{transform:translateY(-4px)}
+  .soil{
+    width:100%;
+    height:40%;
+    background:linear-gradient(180deg,#c88b6a,#8b5a39);
+    border-top-left-radius:40px;
+    border-top-right-radius:40px;
+    position:absolute; bottom:0; left:0;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .seed, .sprout, .plant{
+    position:absolute; bottom:40%;
+    transition:transform 600ms ease, opacity 300ms;
+    transform-origin:center bottom;
+    text-align:center;
+    pointer-events:none;
+  }
+  .seed{font-size:28px; transform:translateY(20px) scale(0.9); opacity:0.95}
+  .sprout{font-size:44px; transform:translateY(0) scale(1)}
+  .plant{font-size:56px}
+  .controls{
+    display:flex;
+    gap:10px;
+    margin-top:12px;
+  }
+  button{
+    background:var(--accent);
+    color:white;
+    border:none;
+    padding:10px 14px;
+    border-radius:10px;
+    cursor:pointer;
+    font-weight:700;
+  }
+  button.secondary{background:#66ccff}
+  .panel{
+    background:linear-gradient(180deg,#fff,#ffffffcc);
+    border-radius:12px;
+    padding:12px;
+    box-shadow:0 6px 18px rgba(0,0,0,0.04);
+  }
+  .stats{display:flex;gap:12px;margin-bottom:10px}
+  .stat{flex:1;background:#fff6;padding:8px;border-radius:10px;text-align:center;font-weight:700}
+  .log{height:220px; overflow:auto; padding:8px; background:#fff;border-radius:10px; font-size:0.95rem}
+  .quizModal{
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(0,0,0,0.25); z-index:60;
+  }
+  .quizCard{
+    width:420px; max-width:92vw; background:linear-gradient(180deg,#fff,#fffaf0); padding:16px; border-radius:12px;
+    box-shadow:0 12px 30px rgba(0,0,0,0.18);
+    text-align:left;
+  }
+  .qTitle{font-weight:800;color:var(--accent);margin-bottom:8px}
+  .options{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .optionBtn{
+    padding:10px;border-radius:10px;border:none;background:#f6f6ff;cursor:pointer;font-weight:700;
+  }
+  .small{font-size:0.85rem;padding:6px 8px}
+  .emojiPop{
+    position:fixed; z-index:100; pointer-events:none; font-size:28px; animation:popUp 800ms forwards;
+  }
+  @keyframes popUp{
+    from{transform:translateY(0) scale(1); opacity:1}
+    to{transform:translateY(-80px) scale(1.4); opacity:0}
+  }
+  .seedCount{font-weight:800;color:#444;font-size:1.1rem}
+  .hint{font-size:0.9rem;color:#666;margin-top:8px}
+  .growAnim{animation:grow 600ms ease forwards}
+  @keyframes grow{
+    from{transform:scale(0.6)}
+    to{transform:scale(1)}
+  }
+  footer{margin-top:12px;font-size:0.85rem;color:#777}
+</style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="AI Garden game">
+    <div class="left">
+      <h1>🌱 AI Garden — ปลูก สะสม และเรียนรู้</h1>
+      <div class="subtitle">เกมไม่เหมือนใคร: ได้เมล็ดจากการตอบคำถามสั้น ๆ แล้วปลูก เพื่อให้เติบโตโดยตอบคำถามเพิ่มเติม</div>
+
+      <div class="panel">
+        <div class="stats">
+          <div class="stat">🌱 เมล็ด: <span id="seedCount" class="seedCount">0</span></div>
+          <div class="stat">💎 คะแนน: <span id="score">0</span></div>
+          <div class="stat">🏆 เก็บผลผลิต: <span id="harvest">0</span></div>
+        </div>
+
+        <div class="garden" id="garden">
+          <!-- 9 plots -->
+        </div>
+
+        <div class="controls">
+          <button id="getSeed">🌾 รับเมล็ด (ตอบคำถาม)</button>
+          <button id="autoWater" class="secondary">💧 รดอัตโนมัติ (ใช้ 3 เมล็ด)</button>
+          <button id="harvestBtn" class="secondary">🍓 เก็บผลผลิต</button>
+        </div>
+        <div class="hint">เคล็ดลับ: คลิกบนแปลงเพื่อปลูกเมล็ดหรือรดน้ำเมื่อมีต้นอ่อน — ปลูกให้โตเพื่อเก็บคะแนน!</div>
+      </div>
+
+      <div style="height:10px"></div>
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>กิจกรรมล่าสุด</strong>
+          <button id="clearLog" class="small">ล้าง</button>
+        </div>
+        <div class="log" id="log"></div>
+      </div>
+
+      <footer>ออกแบบโดย AI Garden — แนวคิดใหม่เพื่อผสมผสานเกมและการเรียนรู้ ✨</footer>
+    </div>
+
+    <div class="right">
+      <div class="panel">
+        <strong>คำอธิบายสั้น</strong>
+        <p style="margin:6px 0 0">1) กด "รับเมล็ด" แล้วตอบคำถามสั้น ๆ เพื่อได้เมล็ด<br>
+        2) คลิกแปลงปลูกเมล็ด เมล็ดจะเป็นต้นอ่อน (stage 0→3)<br>
+        3) แต่ละการรดน้ำต้องตอบคำถาม (ช่วงเวลาสั้น) — ตอบถูกต้นจะเติบโต<br>
+        4) ต้นเติบโตเต็มที่แล้วสามารถเก็บผลผลิตเป็นคะแนน</p>
+      </div>
+
+      <div style="height:12px"></div>
+      <div class="panel">
+        <strong>ระดับคำถาม</strong>
+        <p style="margin:8px 0 6px">คำถามสั้น ๆ เกี่ยวกับ AI — มีแบบปรนัยและถูก/ผิด</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="easy" class="small">ง่าย</button>
+          <button id="med" class="small">ปานกลาง</button>
+          <button id="hard" class="small">ยาก</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- sounds -->
+  <audio id="win" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_ef1c5e7d1c.mp3"></audio>
+  <audio id="pop" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_26dc1656e3.mp3"></audio>
+  <audio id="grow" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_f40d20bb2.mp3"></audio>
+
+  <!-- Quiz Modal -->
+  <div id="quizModal" style="display:none" class="quizModal" aria-hidden="true">
+    <div class="quizCard" role="dialog" aria-modal="true">
+      <div class="qTitle" id="qTitle">คำถาม</div>
+      <div id="qText" style="font-weight:700"></div>
+      <div class="options" id="options"></div>
+      <div style="margin-top:10px; text-align:right">
+        <button id="closeQuiz" class="small">ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // Game state
+  const garden = document.getElementById('garden');
+  const seedCountEl = document.getElementById('seedCount');
+  const scoreEl = document.getElementById('score');
+  const harvestEl = document.getElementById('harvest');
+  const logEl = document.getElementById('log');
+  const quizModal = document.getElementById('quizModal');
+  const qTitle = document.getElementById('qTitle');
+  const qText = document.getElementById('qText');
+  const optionsEl = document.getElementById('options');
+  const closeQuiz = document.getElementById('closeQuiz');
+
+  const winSnd = document.getElementById('win');
+  const popSnd = document.getElementById('pop');
+  const growSnd = document.getElementById('grow');
+
+  let seedCount = 0;
+  let score = 0;
+  let harvests = 0;
+  let difficulty = 'easy';
+  let awaiting = null; // callback for quiz answer
+
+  // plots 3x3
+  const plots = [];
+  for(let i=0;i<9;i++){
+    const p = {index:i, stage: -1}; // -1 empty, 0 seed,1 sprout,2 young,3 mature
+    plots.push(p);
+  }
+
+  function renderGarden(){
+    garden.innerHTML = '';
+    plots.forEach((p,idx)=>{
+      const div = document.createElement('div');
+      div.className = 'plot';
+      div.dataset.index = idx;
+      // seed/plant display
+      if(p.stage === -1){
+        div.innerHTML = '<div class="soil"></div>';
+      } else if(p.stage === 0){
+        div.innerHTML = '<div class="seed seedCountEmoji">🌰</div><div class="soil"></div>';
+      } else if(p.stage === 1){
+        div.innerHTML = '<div class="sprout">🌱</div><div class="soil"></div>';
+      } else if(p.stage === 2){
+        div.innerHTML = '<div class="plant">🌿</div><div class="soil"></div>';
+      } else if(p.stage === 3){
+        div.innerHTML = '<div class="plant">🍓</div><div class="soil"></div>';
+      }
+      div.addEventListener('click', ()=> onPlotClick(idx));
+      garden.appendChild(div);
+    });
+    seedCountEl.textContent = seedCount;
+    scoreEl.textContent = score;
+    harvestEl.textContent = harvests;
+  }
+
+  function log(msg){
+    const time = new Date().toLocaleTimeString();
+    const el = document.createElement('div');
+    el.textContent = `[${time}] ${msg}`;
+    logEl.prepend(el);
+  }
+
+  // Sample quiz bank
+  const quizBank = {
+    easy:[
+      {q:'Machine Learning คือสาขาหนึ่งของ AI หรือไม่?', type:'tf', a:true},
+      {q:'การจดจำใบหน้าเป็นการประยุกต์ของ AI จริงไหม?', type:'tf', a:true},
+      {q:'ข้อใดเป็นประเภทของ Machine Learning? (A) Supervised (B) Baking', type:'mc', opts:['Supervised','Baking'], a:0},
+    ],
+    med:[
+      {q:'Model ที่เรียนรู้จากตัวอย่างที่ไม่มีป้ายชื่อเรียกว่า?', type:'mc', opts:['Supervised','Unsupervised','Reinforcement'], a:1},
+      {q:'การเรียนรู้แบบ Reinforcement ใช้หลักการให้รางวัลใช่หรือไม่?', type:'tf', a:true},
+    ],
+    hard:[
+      {q:'ข้อใดเป็น loss function ใน classification? (A) MSE (B) Cross-Entropy', type:'mc', opts:['MSE','Cross-Entropy'], a:1},
+      {q:'Transfer learning ช่วยเรื่องใด? (A) reuse model weights (B) delete data', type:'mc', opts:['reuse model weights','delete data'], a:0},
+    ]
+  };
+
+  function getRandomQuiz(){
+    const pool = quizBank[difficulty] || quizBank.easy;
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+
+  // Quiz UI
+  function openQuiz(onAnswer, purpose='getSeed', ctxData=null){
+    awaiting = onAnswer;
+    const q = getRandomQuiz();
+    qTitle.textContent = purpose==='getSeed' ? 'ตอบคำถามเพื่อรับเมล็ด' : 'ตอบคำถามเพื่อรดน้ำต้น';
+    qText.textContent = q.q;
+    optionsEl.innerHTML = '';
+    if(q.type==='tf'){
+      ['จริง','ไม่จริง'].forEach((t,idx)=>{
+        const b = document.createElement('button');
+        b.className='optionBtn';
+        b.textContent = t;
+        b.onclick = ()=> {
+          closeQuizModal();
+          awaiting(q.type==='tf' ? (idx===0) : false, q);
+        };
+        optionsEl.appendChild(b);
+      });
+    } else if(q.type==='mc'){
+      q.opts.forEach((opt,idx)=>{
+        const b = document.createElement('button');
+        b.className='optionBtn';
+        b.textContent = opt;
+        b.onclick = ()=> {
+          closeQuizModal();
+          awaiting(idx, q);
+        };
+        optionsEl.appendChild(b);
+      });
+    }
+    quizModal.style.display='flex';
+    quizModal.setAttribute('aria-hidden','false');
+  }
+
+  function closeQuizModal(){
+    quizModal.style.display='none';
+    quizModal.setAttribute('aria-hidden','true');
+  }
+
+  closeQuiz.addEventListener('click', ()=>{
+    closeQuizModal();
+    awaiting = null;
+  });
+
+  // get seed action
+  document.getElementById('getSeed').addEventListener('click', ()=>{
+    openQuiz((ans, q)=>{
+      let correct = false;
+      if(q.type==='tf'){ correct = (ans === q.a); }
+      else if(q.type==='mc'){ correct = (ans === q.a); }
+      if(correct){
+        seedCount++;
+        popSnd.play();
+        log('ได้รับเมล็ดใหม่! 🎉');
+        showFloating('🌾');
+      } else {
+        log('พลาด! ลองอีกครั้งเพื่อรับเมล็ด');
+        showFloating('✨');
+      }
+      renderGarden();
+    }, 'getSeed');
+  });
+
+  // planting/watering
+  function onPlotClick(idx){
+    const p = plots[idx];
+    if(p.stage === -1){ // empty -> plant if seed available
+      if(seedCount<=0){ log('ไม่มีเมล็ด! กด "รับเมล็ด" เพื่อได้เมล็ด'); return; }
+      seedCount--;
+      p.stage = 0; // seed planted
+      log(`ปลูกเมล็ดที่แปลง ${idx+1}`);
+      showFloating('🌱', idx);
+      renderGarden();
+    } else if(p.stage >=0 && p.stage <3){
+      // watering requires answering a quiz
+      openQuiz((ans, q)=>{
+        let correct = false;
+        if(q.type==='tf'){ correct = (ans === q.a); }
+        else if(q.type==='mc'){ correct = (ans === q.a); }
+        if(correct){
+          p.stage++;
+          growSnd.play();
+          log(`แปลง ${idx+1} เติบโตเป็น stage ${p.stage}`);
+          showFloating('💧', idx);
+        } else {
+          log(`แปลง ${idx+1} การรดน้ำล้มเหลว — ตอบอีกครั้งเพื่อเติบโต`);
+          showFloating('😅', idx);
+        }
+        renderGarden();
+      }, 'water', {plot:idx});
+    } else if(p.stage === 3){
+      // mature - harvest
+      score += 20;
+      harvests++;
+      p.stage = -1;
+      winSnd.play();
+      log(`เก็บผลผลิตจากแปลง ${idx+1} ได้ +20 คะแนน 🍓`);
+      showFloating('🍓', idx);
+      renderGarden();
+    }
+  }
+
+  // auto water uses 3 seeds to water all non-mature plants once
+  document.getElementById('autoWater').addEventListener('click', ()=>{
+    const needs = plots.filter(p=>p.stage>=0 && p.stage<3).length;
+    if(needs<=0){ log('ไม่มีต้นที่ต้องรดน้ำ'); return; }
+    if(seedCount < 3){ log('ต้องมีเมล็ดอย่างน้อย 3 เมล็ดเพื่อรดอัตโนมัติ'); return; }
+    seedCount -= 3;
+    plots.forEach((p,idx)=>{
+      if(p.stage>=0 && p.stage<3){
+        // auto water gives 50% chance to grow without quiz
+        if(Math.random()<0.5){
+          p.stage++;
+          showFloating('💧', idx);
+        }
+      }
+    });
+    log('รดอัตโนมัติสำเร็จ (บางต้นอาจเติบโต)');
+    renderGarden();
+  });
+
+  // harvest button collects all mature
+  document.getElementById('harvestBtn').addEventListener('click', ()=>{
+    let collected = 0;
+    plots.forEach((p,idx)=>{
+      if(p.stage===3){
+        collected++;
+        score += 20;
+        harvests++;
+        p.stage = -1;
+      }
+    });
+    if(collected>0){
+      winSnd.play();
+      log(`เก็บผลผลิตจาก ${collected} แปลง ได้ ${collected*20} คะแนน`);
+      showFloating('🏆');
+    } else {
+      log('ไม่มีผลผลิตให้เก็บ');
+    }
+    renderGarden();
+  });
+
+  document.getElementById('clearLog').addEventListener('click', ()=> logEl.innerHTML='');
+
+  // difficulty buttons
+  document.getElementById('easy').addEventListener('click', ()=> { difficulty='easy'; log('ระดับเปลี่ยนเป็น ง่าย'); });
+  document.getElementById('med').addEventListener('click', ()=> { difficulty='med'; log('ระดับเปลี่ยนเป็น ปานกลาง'); });
+  document.getElementById('hard').addEventListener('click', ()=> { difficulty='hard'; log('ระดับเปลี่ยนเป็น ยาก'); });
+
+  function showFloating(emoji, idx=null){
+    const span = document.createElement('div');
+    span.className = 'emojiPop';
+    span.textContent = emoji;
+    document.body.appendChild(span);
+    if(idx===null){
+      // center top of app
+      const appRect = document.querySelector('.app').getBoundingClientRect();
+      span.style.left = (appRect.left + appRect.width/2 - 14) + 'px';
+      span.style.top = (appRect.top + 10) + 'px';
+    } else {
+      const plotsEls = document.querySelectorAll('.plot');
+      const rect = plotsEls[idx].getBoundingClientRect();
+      span.style.left = (rect.left + rect.width/2 - 14) + 'px';
+      span.style.top = (rect.top + rect.height/2 - 14) + 'px';
+    }
+    setTimeout(()=> span.remove(),900);
+  }
+
+  // initial render
+  renderGarden();
+  log('ยินดีต้อนรับสู่ AI Garden! กด "รับเมล็ด" เพื่อเริ่มต้น');
+</script>
+</body>
+</html>
